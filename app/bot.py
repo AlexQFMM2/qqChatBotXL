@@ -31,6 +31,15 @@ from .pokemon import BATTLE_ROLE_PROMPT, battle_facts, PokemonClient, PokemonGam
 from .channel import IncomingMessage, QQTransport, Transport, TransportError
 from .memory.transport import MemoryTransport
 from .config import Settings
+from .dst_admin import (
+    DstAdminError,
+    DstPanelClient,
+    format_kick_result,
+    format_mods,
+    format_restart_result,
+    format_status,
+    match_player,
+)
 from .domain import (
     AttachmentRef,
     EMOTE_NAMES,
@@ -173,6 +182,48 @@ WEB_TOOLS = [
             "properties": {"location": {"type": "string", "description": "城市或地区名"}},
             "required": ["location"],
         },
+    },
+]
+
+DST_TOOLS = [
+    {
+        "name": "dst_server_status",
+        "description": (
+            "查询饥荒专用服务器的实时状态：是否运行、已运行多久、在线人数与名单、"
+            "人数上限、主机 CPU/内存/磁盘占用。用户问服务器、开服、几个人在线、"
+            "资源占用时使用。仅管理员可用。"
+        ),
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "dst_restart_instance",
+        "description": (
+            "重启饥荒服务器实例，会让所有玩家断线，约 1 分钟后恢复。"
+            "只在用户明确要求重启、且已经得到二次确认之后调用。仅管理员可用。"
+        ),
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "dst_kick_player",
+        "description": (
+            "把一名在线玩家踢出服务器。需要玩家昵称，按当前在线名单匹配。"
+            "仅管理员可用。"
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "player_name": {"type": "string", "description": "要踢的玩家昵称"},
+            },
+            "required": ["player_name"],
+        },
+    },
+    {
+        "name": "dst_list_mods",
+        "description": (
+            "查询饥荒服务器当前启用的 Mod 列表（名称与创意工坊 ID）。"
+            "用户问服务器装了哪些 mod、有什么 mod 时使用。仅管理员可用。"
+        ),
+        "input_schema": {"type": "object", "properties": {}},
     },
 ]
 
@@ -376,6 +427,14 @@ class PersonaBot:
         self._bot_user_id = ""
         self._bot_username = ""
         self._bot_group_mention_ids: dict[str, str] = {}
+        self._dst = None
+        if getattr(settings, "dst_panel_base_url", ""):
+            self._dst = DstPanelClient(
+                settings.dst_panel_base_url,
+                getattr(settings, "dst_panel_account", ""),
+                getattr(settings, "dst_panel_password", ""),
+                getattr(settings, "dst_instance_id", ""),
+            )
         self._pokemon = None
         if settings.pokemon_dex_enabled or settings.pokemon_battle_enabled:
             self._pokemon = PokemonGames(settings, store,
@@ -1182,6 +1241,37 @@ class PersonaBot:
                             error = WorkspaceError("本次工具未完成：" + self._redact_internal_reply(str(exc))[:300])
                             media_results[key] = error
                             raise error from exc
+                    if name.startswith("dst_"):
+                        # 第一层在 _tools_for_request 里已按 owner 过滤，这里再校验一次，
+                        # 防止工具枚举被绕过。
+                        if user_id not in self._settings.owner_user_ids:
+                            raise WorkspaceError("服务器管理只允许管理员使用。")
+                        panel = getattr(self, "_dst", None)
+                        if panel is None:
+                            raise WorkspaceError("服务器管理未配置。")
+                        try:
+                            if name == "dst_server_status":
+                                return format_status(await asyncio.to_thread(panel.status))
+                            if name == "dst_restart_instance":
+                                return format_restart_result(
+                                    await asyncio.to_thread(panel.restart)
+                                )
+                            if name == "dst_kick_player":
+                                target = str(arguments.get("player_name") or "").strip()
+                                player = match_player(
+                                    await asyncio.to_thread(panel.roster), target
+                                )
+                                return format_kick_result(
+                                    player,
+                                    await asyncio.to_thread(
+                                        panel.kick, str(player.get("kuId") or "")
+                                    ),
+                                )
+                            if name == "dst_list_mods":
+                                return format_mods(await asyncio.to_thread(panel.mods))
+                        except DstAdminError as exc:
+                            raise WorkspaceError(f"服务器操作未完成：{exc}") from exc
+                        raise WorkspaceError(f"不支持的工具：{name}")
                     if name in {"research", "web_search", "fetch_url", "get_weather"}:
                         if self._web_tools is None:
                             raise WebToolError("联网工具当前未启用")
@@ -1625,6 +1715,11 @@ class PersonaBot:
                     })
             if self._settings.voice_enabled:
                 tools.append(VOICE_TOOL)
+        if (
+            getattr(self, "_dst", None) is not None
+            and user_id in self._settings.owner_user_ids
+        ):
+            tools.extend(DST_TOOLS)
         return tools
 
     def _task_intent(self, content: str) -> TaskIntent:
@@ -1976,6 +2071,7 @@ class PersonaBot:
             self._settings.llm_base_url,
             self._settings.qq_api_base,
             self._settings.qq_token_url,
+            getattr(self._settings, "dst_panel_password", ""),
             *self._settings.owner_user_ids,
         }
         for url in (

@@ -144,6 +144,12 @@ class Settings:
     pokemon_dex_enabled: bool = False
     pokemon_battle_enabled: bool = False
 
+    # 饥荒服务器管理（BubbleSharkPanel）。base_url 为空表示功能关闭。
+    dst_panel_base_url: str = ""
+    dst_panel_account: str = ""
+    dst_panel_password: str = ""
+    dst_instance_id: str = ""
+
     @classmethod
     def from_env(cls, *, channel: str = "qq") -> "Settings":
         if channel not in {"qq", "wechat"}:
@@ -369,4 +375,8 @@ class Settings:
             pokemon_service_token=os.getenv("POKEMON_SERVICE_TOKEN", "").strip(),
             pokemon_dex_enabled=_bool("POKEMON_DEX_ENABLED", False),
             pokemon_battle_enabled=_bool("POKEMON_BATTLE_ENABLED", False),
+            dst_panel_base_url=os.getenv("DST_PANEL_BASE_URL", "").strip().rstrip("/"),
+            dst_panel_account=os.getenv("DST_PANEL_ACCOUNT", "").strip(),
+            dst_panel_password=os.getenv("DST_PANEL_PASSWORD", "").strip(),
+            dst_instance_id=os.getenv("DST_INSTANCE_ID", "").strip(),
         )

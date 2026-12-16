@@ -12,7 +12,6 @@ observations/
 ops-tools/
 plan/
 docs/
-scripts/
 .venv/
 *.db
 *.db-*
@@ -24,6 +23,5 @@ __pycache__/
 *.pyc
 data/
 workspace/
-tests/
 image.png
 
