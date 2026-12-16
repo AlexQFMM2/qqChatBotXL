@@ -56,3 +56,11 @@
 - 触发词补充“随机开局/随机来一局/随机故事”等（`app/store_game.py`）；完整回归 **411 项通过**。
 - 提交 `abcf29b447fd8ebe76ad572ac10ab983bf888318` 已推送 main；镜像 `qqchat:store-game-abcf29b`，ID `sha256:5e82ddfecb3299ee92381fd09c307e5d8073a7ade8b6f04c4485d48ba24d0329`。容器内真实模型按线上回复预算预检，返回《带外星团游地球》374 字符首牌，含“你是**地球观光社唯一的导游**”、四维面板与左右选项。
 - 回滚保留 `qqchat:store-game-e6a6b23` / `8a2f75e` / `25f0e22` / `dst-mods-20261212`；本版回滚配置在 `deploy-backups/store-game-abcf29b/release.env.previous`。
+
+
+## 技能规则刷新：支持自拟行动（2026-12-16 19:15）
+
+- 依据 `skills/store-game` 最新改动重新生成 `app/prompts/store_game.md`：明确玩家选左/选右/补充做法/自拟行动都按同一标准结算；新增“先听完玩家的打算”“选项加做法”“带条件的决定”“另出主意”“指出矛盾”，调整四维为“恰好四个能反复影响决定的变量”，并同步写作/结局/示例。
+- 群聊执行约定同步说明玩家可自拟行动；完整回归 **411 项通过**。
+- 提交 `2df8b8bfe52980b4e221b47239c5e8fe1b1e4ec8` 已推送 main；镜像 `qqchat:store-game-2df8b8b`，ID `sha256:9adad8eaf35106de686eeab5319203f0c41b8fca9a22ce5becadbc4e9317ee89`。容器内真实模型预检返回《同人展第一天》339 字符首牌，状态 active；`qqchat-bot` healthy。
+- 回滚保留 `qqchat:store-game-abcf29b` / `e6a6b23` / `8a2f75e` / `25f0e22` / `dst-mods-20261212`；本版回滚配置在 `deploy-backups/store-game-2df8b8b/release.env.previous`。
