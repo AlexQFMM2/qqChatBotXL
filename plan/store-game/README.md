@@ -39,3 +39,12 @@
 - 提交 `8a2f75e81216608ad8f86ff004676c9477e2f1b9` 扩展触发：支持“来/玩/开始/开 + 一/无 场 + 故事/冒险/文字/互动/剧情”及“故事冒险/互动冒险”，补充回归用例；完整回归 410 项通过。
 - 镜像 `qqchat:store-game-8a2f75e`，ID `sha256:641d42ae2762e08864d85d14b7c625fce39c816943f51ddb571a24b35dd805e7`；容器内真实模型用原句预检，返回 410 字符完整首牌（四维面板 + **左**/**右**，状态 active），`qqchat-bot` healthy。
 - 回滚保留 `qqchat:store-game-25f0e22` 与 `qqchat:dst-mods-20261212`；本版回滚配置在 `deploy-backups/store-game-8a2f75e/release.env.previous`。
+
+
+## 技能规则刷新（2026-12-16 16:45）
+
+- 依据 `skills/store-game` 最新改动（SKILL.md 与五份 references，工作区更新时间 16:35–16:41）重新生成 `app/prompts/store_game.md`：新增首牌标题下“你是……”角色介绍、暂停/重开/复盘、玩家追问时的复盘方法，并更新四维、结算、牌面与结局规则。
+- 同步扩展 `app/store_game.py` 与 `app/bot.py`：结局后用户询问“没看懂/人物关系/思路/设定/角色/数值/结局”等复盘问题时仍注入规则，并保留最多 60 条对局历史；天气等无关闲聊不注入，重开另起一局时按普通窗口处理。
+- 提交 `e6a6b230b395b05ffbc5215ce9ae2fd42063d192` 已推送 main；本地与镜像内测试 **411 项通过**（跳过既有音频环境检查）。
+- 镜像 `qqchat:store-game-e6a6b23`，ID `sha256:de5cdaade67665dc49e5e246c8aff5521dde53a343f137c8e05600f122abb358`；容器内真实模型按线上回复预算做首牌预检，返回“你是**《南巷画报》的末任编辑**”、四维面板与 `**左**`/`**右**`，状态 active；`qqchat-bot` healthy。
+- 回滚保留 `qqchat:store-game-8a2f75e`、`qqchat:store-game-25f0e22`、`qqchat:dst-mods-20261212`；本版回滚配置在 `deploy-backups/store-game-e6a6b23/release.env.previous`。
