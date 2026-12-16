@@ -42,6 +42,10 @@ class StoreGamePromptTests(unittest.TestCase):
             "**结局",
             "只结算玩家选的那一边",
             "以上只示范收尾文字",
+            "你是**剧团导演**",
+            "暂停、重开和复盘",
+            "玩家追问时",
+            "剧情没交代的就说没交代",
         ):
             self.assertIn(text, rules)
         self.assertGreater(len(rules), 5000)
@@ -69,6 +73,9 @@ class StoreGamePromptTests(unittest.TestCase):
         self.assertTrue(should_inject_store_game("左", [card, user]))
         self.assertTrue(should_inject_store_game("来一局", [ending, user]))
         self.assertFalse(should_inject_store_game("左", [ending, user]))
+        self.assertTrue(should_inject_store_game("没太看懂这个故事，讲讲思路", [ending, user]))
+        self.assertTrue(should_inject_store_game("他们什么关系", [ending, user]))
+        self.assertFalse(should_inject_store_game("今天天气不错", [ending, user]))
 
     def test_config_defaults_and_switches(self) -> None:
         required = {
@@ -137,6 +144,23 @@ class StoreGameControllerTests(unittest.IsolatedAsyncioTestCase):
         await self.process(wechat_tests.message("重开一局", identity=4))
         system, _ = self.llm.complete_with_tools.await_args.args[:2]
         self.assertIn("可选技能：短篇互动小说", system)
+
+    async def test_post_ending_review_keeps_rules_and_expanded_history(self) -> None:
+        conversation = self.transport.conversation_id
+        for index in range(12):
+            await self.store.add(conversation, "u", "群友", f"旧消息{index}")
+        self.llm.complete_with_tools.return_value = CARD
+        await self.process(wechat_tests.message("来一局文字游戏", identity=1))
+        self.llm.complete_with_tools.return_value = ENDING
+        await self.process(wechat_tests.message("左", identity=2))
+        self.llm.complete_with_tools.reset_mock()
+        self.llm.complete_with_tools.return_value = "复盘说明。"
+        await self.process(wechat_tests.message("没太看懂这个故事，你写这个故事的思路是啥呢", identity=3))
+        system, prompt = self.llm.complete_with_tools.await_args.args[:2]
+        self.assertIn("可选技能：短篇互动小说", system)
+        self.assertIn("旧消息0", prompt)
+        self.assertIn(ENDING, prompt)
+        self.assertEqual(self.last_text().strip(), "复盘说明。")
 
     async def test_disabled_switch_skips_prompt_and_history_expansion(self) -> None:
         self.bot._settings = replace(self.bot._settings, store_game_enabled=False)

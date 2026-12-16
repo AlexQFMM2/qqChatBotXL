@@ -62,7 +62,12 @@ from .storage import MemoryStore
 from .webtools import WebTools, WebToolError
 from .workspace import GroupWorkspace, WorkspaceError
 from .word_learning import WORD_CARD_TOOL, WordCard, check_requested_word, parse_word_card, word_learning_rules
-from .store_game import should_inject_store_game, store_game_rules, store_game_state
+from .store_game import (
+    is_store_game_start,
+    should_inject_store_game,
+    store_game_rules,
+    store_game_state,
+)
 
 LOGGER = logging.getLogger(__name__)
 ROUTING_LOGGER = logging.getLogger("app.routing")
@@ -977,11 +982,19 @@ class PersonaBot:
                     )
                 history = await self._store.history(group_id, history_limit)
                 store_game_active = False
-                store_game_ongoing = False
+                store_game_keep_history = False
                 if self._settings.store_game_enabled:
-                    store_game_ongoing = store_game_state(history) == "active"
+                    store_game_state_name = store_game_state(history)
                     store_game_active = should_inject_store_game(command_content, history)
-                if not store_game_ongoing and len(history) > self._settings.context_messages:
+                    store_game_keep_history = (
+                        store_game_state_name == "active"
+                        or (
+                            store_game_state_name == "ended"
+                            and store_game_active
+                            and not is_store_game_start(command_content)
+                        )
+                    )
+                if not store_game_keep_history and len(history) > self._settings.context_messages:
                     history = history[-self._settings.context_messages:]
                 bilibili_url = str(message.bilibili_url or "")
                 if bilibili_url:

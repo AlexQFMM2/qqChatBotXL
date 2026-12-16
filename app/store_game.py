@@ -31,6 +31,14 @@ _RIGHT_RE = re.compile(
 _ENDING_RE = re.compile(
     r"(?m)^\s*(?:\*\*|__)?\s*结局(?:\s*[·・:：\-—]|\s*(?:\*\*|__)?\s*$)"
 )
+_REVIEW_RE = re.compile(
+    r"(?:"
+    r"没(?:太)?看懂|看不懂|没明白|不明白|没(?:太)?理解|不理解"
+    r"|什么关系|人物关系|关系|复盘|回顾|这个故事|这局|这一局|刚才的"
+    r"|结局|思路|设定|剧情|角色|人物|数值|属性"
+    r"|怎么回事|发生了什么|是谁|身份"
+    r")"
+)
 
 
 def is_store_game_start(content: str) -> bool:
@@ -62,8 +70,13 @@ def store_game_state(history: Iterable[ChatLine]) -> str:
 
 
 def should_inject_store_game(content: str, history: Iterable[ChatLine]) -> bool:
-    """Load the skill prompt only for an explicit start or an ongoing game."""
-    return is_store_game_start(content) or store_game_state(history) == "active"
+    """Load the skill prompt for a start, an ongoing game, or post-ending review."""
+    if is_store_game_start(content):
+        return True
+    state = store_game_state(history)
+    if state == "active":
+        return True
+    return state == "ended" and bool(_REVIEW_RE.search(content.strip()))
 
 
 @lru_cache(maxsize=1)
