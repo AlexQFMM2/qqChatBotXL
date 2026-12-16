@@ -1,0 +1,33 @@
+# 短篇互动小说技能（store-game）接入
+
+- 日期：2026-12-16（Asia/Shanghai）
+- 目标：让 QQ（后续含微信）的夏莉在用户明确请求时，直接用内置提示词主持短篇互动小说。
+- 基线：线上 `qqchat:dst-mods-20261212`（已同步回仓库基线 `7b2852c`）。
+- 代码提交：`25f0e228743584bef75ff9841f07e33e3788f65a`，已推送 `origin/main`。
+
+## 方案与决策
+
+- qqChat 没有 Codex/DSh 式 `SKILL.md` 自动加载器，因此采用现有 `app/prompts/` 先例：新增 `app/prompts/store_game.md` 与 `app/store_game.py`，在 `bot.py` 中条件注入系统提示。技能源文本来自 `skills/store-game`（`SKILL.md` + 5 份 references），合并为自包含提示词，无脚本、网络或工具权限。
+- 只在用户明确要求开局/重开（如“来一局文字游戏”“互动小说”“左右二选一”“重开”），或最近机器人消息仍有 store-game 待选牌时注入；结局牌出现后停止注入。判断依赖待选牌 `**左**`/`**右**` 行与 `**结局` 行，提示词要求模型保留这些格式。
+- 对局进行中临时读取 `STORE_GAME_CONTEXT_MESSAGES`（默认 60）条历史，普通聊天仍用 `CONTEXT_MESSAGES`；不修改现有群聊上下文配置。
+- `STORE_GAME_ENABLED` 默认开启，可设为 false 关闭；不新增数据库表、工具或外部服务。QQ 群上下文仍是全群共用，多人插话不保证按玩家隔离。
+- 微信 `wxchat-bot` 仍在旧镜像且本次未重建，待后续单独发布才会带该提示词。
+
+## 验证
+
+- 本地完整回归：`410 tests` OK，`skipped=1`（本机无 pilk 的既有 SILK 检查）。新增 `tests/test_store_game.py` 7 项，覆盖提示词完整性、触发/结局判断、配置开关、条件注入与对局历史扩展。
+- 服务器构建阶段镜像内测试通过：`410 tests` OK，`skipped=2`（应用镜像不含 FFmpeg/pilk 的既有检查）。
+- 镜像：`qqchat:store-game-25f0e22`，`sha256:1043f6326384c1f383a826a9a4b39588265bcf7936bc045f5ca3fc0674e4d579`。
+- 容器内真实模型合成预检（平台发送未调用）：首牌返回 397 字符，包含四维、`**左**`/`**右**`，状态识别为 `active`；第二回合“左”结算后 323 字符，状态仍 `active`。第二轮首次触达输出上限后按既有压缩重答恢复为完整牌面；正式请求另有回复长度预算提示。
+- 线上状态：`qqchat-bot` 使用新镜像，`healthy`，Webhook ready，任务/记忆队列 0；健康接口正常。启动日志无错误。
+
+## 发布与回滚
+
+- 服务器 `/home/ubuntu/qqChat/releases/store-game-25f0e22/qqchat` 存放来自提交 `25f0e22` 的归档源码（161 个文件，归档 SHA-256 `42e17a770a4bad137ec45c14471cdfb6f53ebb0d519f5744724fcd6ac9cde21f`）和 `Dockerfile.release`。
+- 仅修改 `.release.env` 的 `QQCHAT_IMAGE` 与 `QQCHAT_BUILD_CONTEXT`，随后 `docker compose --env-file .release.env up -d --no-build qqchat-bot`；其他服务与容器未动。
+- 回滚：`deploy-backups/store-game-25f0e22/release.env.previous` 保存修改前的发布配置；恢复后重建 `qqchat-bot` 即回到 `qqchat:dst-mods-20261212`。不改数据库、人格、模型、权限、数据卷。
+- 待办：用户在 QQ 群 @ 夏莉发送“来一局文字游戏”做真实群聊验收；微信接入待单独发布。
+
+## 变更记录
+
+- 2026-12-16：完成提示词接入、测试、候选镜像构建、线上发布与合成模型预检。
