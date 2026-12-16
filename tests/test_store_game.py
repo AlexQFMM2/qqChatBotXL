@@ -50,10 +50,13 @@ class StoreGamePromptTests(unittest.TestCase):
 
     def test_start_detection_and_state_detection(self) -> None:
         for text in ("来一局", "来一局文字游戏", "想玩互动小说", "左右二选一",
-                     "请用 store_game", "重开", "续玩"):
+                     "请用 store_game", "重开", "续玩",
+                     "来一场故事冒险，背景你随机吧", "来场故事冒险",
+                     "开始一场冒险", "故事冒险，背景你随机吧"):
             with self.subTest(text=text):
                 self.assertTrue(is_store_game_start(text))
-        for text in ("今天天气怎么样", "帮我解读 unhappy", "画张图"):
+        for text in ("今天天气怎么样", "帮我解读 unhappy", "画张图",
+                     "讲个冒险故事", "来场雨吧"):
             with self.subTest(text=text):
                 self.assertFalse(is_store_game_start(text))
 
