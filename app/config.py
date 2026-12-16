@@ -150,6 +150,10 @@ class Settings:
     dst_panel_password: str = ""
     dst_instance_id: str = ""
 
+    # 可选短篇互动小说提示词；只在对局请求或进行中注入。
+    store_game_enabled: bool = True
+    store_game_context_messages: int = 60
+
     @classmethod
     def from_env(cls, *, channel: str = "qq") -> "Settings":
         if channel not in {"qq", "wechat"}:
@@ -379,4 +383,8 @@ class Settings:
             dst_panel_account=os.getenv("DST_PANEL_ACCOUNT", "").strip(),
             dst_panel_password=os.getenv("DST_PANEL_PASSWORD", "").strip(),
             dst_instance_id=os.getenv("DST_INSTANCE_ID", "").strip(),
+            store_game_enabled=_bool("STORE_GAME_ENABLED", True),
+            store_game_context_messages=_int(
+                "STORE_GAME_CONTEXT_MESSAGES", 60, 10, 100
+            ),
         )

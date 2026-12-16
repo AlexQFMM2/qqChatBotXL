@@ -48,6 +48,10 @@ CCR 返回可下载的图片地址。机器人检查 HTTPS 域名、下载大小
 - 发送结果不明或登录失效时停止该条消息后续操作，不能自动重发。跨消息重试必须由新入站请求提供上下文。
 - Anthropic 与 OpenAI 兼容模式均执行实际工具循环。Bilibili 保留已有专用工作流；歌曲生成、微信原生语音气泡和授权文件跨端共享未新增。
 
+## 短篇互动小说（可选提示词技能）
+
+`app/prompts/store_game.md` 是纯提示词技能，不注册工具、不占权限、不写数据库。仅当用户明确请求开局/重开，或最近机器人消息中仍有 store-game 待选牌时，主模型系统提示才追加该规则；结局牌出现后停止注入。对局进行中临时把历史窗口扩到 `STORE_GAME_CONTEXT_MESSAGES`（默认 60），普通对话仍用 `CONTEXT_MESSAGES`。判断依赖待选牌的 `**左**`/`**右**` 行和 `**结局` 行标签，因此提示词要求模型保留这些格式；关闭开关为 `STORE_GAME_ENABLED=false`。QQ 群上下文为全群共用，多人插话不保证按玩家隔离。
+
 ## 宝可梦（按独立开关启用）
 
 - `pokemon_dex`：`action=search|detail`，`category=pokemon|moves|abilities|items`；搜索后使用返回英文 ID，详情可选 `section=learnset` 与 `offset`。每条消息最多四次读取，模型不能指定 SQL、URL 或文件。

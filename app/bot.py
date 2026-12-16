@@ -62,6 +62,7 @@ from .storage import MemoryStore
 from .webtools import WebTools, WebToolError
 from .workspace import GroupWorkspace, WorkspaceError
 from .word_learning import WORD_CARD_TOOL, WordCard, check_requested_word, parse_word_card, word_learning_rules
+from .store_game import should_inject_store_game, store_game_rules, store_game_state
 
 LOGGER = logging.getLogger(__name__)
 ROUTING_LOGGER = logging.getLogger("app.routing")
@@ -969,7 +970,19 @@ class PersonaBot:
             word_card_reply = ""
             word_card_speech = False
             try:
-                history = await self._store.history(group_id, self._settings.context_messages)
+                history_limit = self._settings.context_messages
+                if self._settings.store_game_enabled:
+                    history_limit = max(
+                        history_limit, self._settings.store_game_context_messages
+                    )
+                history = await self._store.history(group_id, history_limit)
+                store_game_active = False
+                store_game_ongoing = False
+                if self._settings.store_game_enabled:
+                    store_game_ongoing = store_game_state(history) == "active"
+                    store_game_active = should_inject_store_game(command_content, history)
+                if not store_game_ongoing and len(history) > self._settings.context_messages:
+                    history = history[-self._settings.context_messages:]
                 bilibili_url = str(message.bilibili_url or "")
                 if bilibili_url:
                     if self._bilibili is None:
@@ -1093,6 +1106,8 @@ class PersonaBot:
                 allowed_tools = {tool["name"] for tool in tools}
                 if "submit_word_card" in allowed_tools:
                     persona += "\n\n" + word_learning_rules()
+                if store_game_active:
+                    persona += "\n\n" + store_game_rules()
                 persona += (
                     "\n\n本轮工具清单是当前能力的唯一依据，由你结合当前消息和上下文选择、组合调用。"
                     "用户要画图（包括安慰图、重试旧图），应调用 generate_image；不要用画稿文件代替图片，"
