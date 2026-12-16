@@ -48,3 +48,11 @@
 - 提交 `e6a6b230b395b05ffbc5215ce9ae2fd42063d192` 已推送 main；本地与镜像内测试 **411 项通过**（跳过既有音频环境检查）。
 - 镜像 `qqchat:store-game-e6a6b23`，ID `sha256:de5cdaade67665dc49e5e246c8aff5521dde53a343f137c8e05600f122abb358`；容器内真实模型按线上回复预算做首牌预检，返回“你是**《南巷画报》的末任编辑**”、四维面板与 `**左**`/`**右**`，状态 active；`qqchat-bot` healthy。
 - 回滚保留 `qqchat:store-game-8a2f75e`、`qqchat:store-game-25f0e22`、`qqchat:dst-mods-20261212`；本版回滚配置在 `deploy-backups/store-game-e6a6b23/release.env.previous`。
+
+
+## 技能规则再次刷新（2026-12-16 17:10）
+
+- 依据 `skills/store-game` 最新改动（SKILL.md 与五份 references，工作区更新时间 16:59–17:01）重新生成 `app/prompts/store_game.md`：随机开局改为自选具体玩法与身份，取消悬疑/查案/解谜主线，首牌改为“你是……”加一小段通俗剧情，强化四五维目标、结算和复盘示例。
+- 触发词补充“随机开局/随机来一局/随机故事”等（`app/store_game.py`）；完整回归 **411 项通过**。
+- 提交 `abcf29b447fd8ebe76ad572ac10ab983bf888318` 已推送 main；镜像 `qqchat:store-game-abcf29b`，ID `sha256:5e82ddfecb3299ee92381fd09c307e5d8073a7ade8b6f04c4485d48ba24d0329`。容器内真实模型按线上回复预算预检，返回《带外星团游地球》374 字符首牌，含“你是**地球观光社唯一的导游**”、四维面板与左右选项。
+- 回滚保留 `qqchat:store-game-e6a6b23` / `8a2f75e` / `25f0e22` / `dst-mods-20261212`；本版回滚配置在 `deploy-backups/store-game-abcf29b/release.env.previous`。
