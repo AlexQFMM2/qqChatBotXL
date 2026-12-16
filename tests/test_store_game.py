@@ -42,10 +42,12 @@ class StoreGamePromptTests(unittest.TestCase):
             "**结局",
             "只结算玩家选的那一边",
             "以上只示范收尾文字",
-            "你是**剧团导演**",
+            "你是**刚接手小面馆的老板**",
+            "主线和支线都不做悬疑、查案或解谜",
             "暂停、重开和复盘",
             "玩家追问时",
-            "剧情没交代的就说没交代",
+            "没交代的别事后编造",
+            "一小段就让人想选",
         ):
             self.assertIn(text, rules)
         self.assertGreater(len(rules), 5000)
@@ -56,7 +58,7 @@ class StoreGamePromptTests(unittest.TestCase):
         for text in ("来一局", "来一局文字游戏", "想玩互动小说", "左右二选一",
                      "请用 store_game", "重开", "续玩",
                      "来一场故事冒险，背景你随机吧", "来场故事冒险",
-                     "开始一场冒险", "故事冒险，背景你随机吧"):
+                     "开始一场冒险", "故事冒险，背景你随机吧", "随机开局"):
             with self.subTest(text=text):
                 self.assertTrue(is_store_game_start(text))
         for text in ("今天天气怎么样", "帮我解读 unhappy", "画张图",
